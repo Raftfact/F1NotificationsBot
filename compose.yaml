@@ -1,0 +1,22 @@
+services:
+  bot:
+    image: f1-notifications-bot:latest
+    build:
+      context: .
+      target: runtime
+    env_file:
+      - .env
+    volumes:
+      - notifications-data:/app/data
+    restart: unless-stopped
+
+  test:
+    image: f1-notifications-bot:test
+    build:
+      context: .
+      target: test
+    profiles:
+      - test
+
+volumes:
+  notifications-data:
