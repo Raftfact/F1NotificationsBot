@@ -32,10 +32,13 @@ class FakeClient:
         self.refresh_calls = 0
         self.result_calls = []
         self.endpoint_calls = []
+        self.schedule_error = None
         self.result_error = None
 
     async def sessions_and_meetings(self, year):
         self.refresh_calls += 1
+        if self.schedule_error is not None:
+            raise self.schedule_error
         return self.sessions, {
             10: "Old Grand Prix",
             11: "Australian Grand Prix",
@@ -149,6 +152,26 @@ class ScheduleQueryTests(unittest.TestCase):
             response = asyncio.run(queries.refresh())
 
         self.assertIn("Календарь обновлён", response)
+        self.assertEqual(client.refresh_calls, 1)
+
+    def test_failed_initial_refresh_is_reported_instead_of_empty_results(self):
+        with tempfile.TemporaryDirectory() as directory:
+            queries, client = self.make_queries(directory)
+            client.schedule_error = HTTPError(
+                "https://api.openf1.org/v1/sessions",
+                401,
+                "Unauthorized",
+                {},
+                None,
+            )
+
+            refresh = asyncio.run(queries.refresh())
+            results = asyncio.run(queries.latest_results())
+
+        self.assertIn("HTTP 401", refresh)
+        self.assertIn("live-сессии", refresh)
+        self.assertEqual(results, refresh)
+        self.assertNotIn("нет завершившихся", results)
         self.assertEqual(client.refresh_calls, 1)
 
     def test_season_standings_show_drivers_and_teams(self):

@@ -2,12 +2,14 @@ import logging
 from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
 
-from .models import Session
-from .parser import (
+from .messages import (
     format_next_session,
     format_results,
     format_schedule,
     format_standings,
+)
+from .models import Session
+from .parser import (
     parse_driver_standings,
     parse_results,
     parse_team_standings,

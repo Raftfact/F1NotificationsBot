@@ -1,11 +1,13 @@
 import unittest
 from datetime import datetime, timezone
 
-from f1_schedule.parser import (
+from f1_schedule.messages import (
     format_next_session,
     format_results,
     format_schedule,
     format_session_reminder,
+)
+from f1_schedule.parser import (
     parse_results,
     parse_sessions,
 )
@@ -28,7 +30,7 @@ def session_record(**overrides):
     return record | overrides
 
 
-class EventParserTests(unittest.TestCase):
+class EventParsingAndFormattingTests(unittest.TestCase):
     def test_schedule_parser_excludes_tests_and_cancelled_sessions(self):
         sessions = parse_sessions(
             [

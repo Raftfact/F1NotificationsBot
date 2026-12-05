@@ -43,9 +43,11 @@ class FakeSender:
     def __init__(self, destination):
         self.destination = destination
         self.messages = []
+        self.role_mentions = []
 
-    async def send_message(self, message):
+    async def send_message(self, message, *, mention_role=False):
         self.messages.append(message)
+        self.role_mentions.append(mention_role)
 
 
 class ScheduleWatcherTests(unittest.TestCase):
@@ -64,6 +66,8 @@ class ScheduleWatcherTests(unittest.TestCase):
             session_record(1, "Practice 1", now + timedelta(hours=23), now + timedelta(hours=24)),
             session_record(2, "Practice 2", now + timedelta(hours=28), now + timedelta(hours=29)),
             session_record(3, "Qualifying", now + timedelta(minutes=30), now + timedelta(hours=1)),
+            session_record(5, "Practice 3", now + timedelta(minutes=35), now + timedelta(hours=1, minutes=5)),
+            session_record(6, "Sprint Qualifying", now + timedelta(minutes=40), now + timedelta(hours=1, minutes=10)),
             session_record(4, "Race", now + timedelta(days=2), now + timedelta(days=2, hours=2)),
         ]
         client = FakeClient(sessions)
@@ -73,10 +77,11 @@ class ScheduleWatcherTests(unittest.TestCase):
             asyncio.run(watcher.run_once(now))
 
         for sender in senders:
-            self.assertEqual(len(sender.messages), 2)
+            self.assertEqual(len(sender.messages), 4)
             self.assertIn("Расписание: Australian Grand Prix", sender.messages[0])
             self.assertIn("Practice 2", sender.messages[0])
             self.assertIn("Через час: Qualifying", sender.messages[1])
+            self.assertEqual(sender.role_mentions, [True, True, False, False])
 
     def test_sends_qualifying_sprint_and_race_results_but_not_practice(self):
         now = datetime(2026, 3, 7, 7, tzinfo=UTC)
@@ -85,6 +90,7 @@ class ScheduleWatcherTests(unittest.TestCase):
             session_record(2, "Qualifying", now - timedelta(hours=1), now - timedelta(minutes=20)),
             session_record(3, "Sprint", now - timedelta(hours=1), now - timedelta(minutes=20)),
             session_record(4, "Race", now - timedelta(hours=1), now - timedelta(minutes=20)),
+            session_record(5, "Sprint Qualifying", now - timedelta(hours=1), now - timedelta(minutes=20)),
         ]
         client = FakeClient(
             sessions,
@@ -96,9 +102,10 @@ class ScheduleWatcherTests(unittest.TestCase):
             watcher, senders = self.make_watcher(client, directory)
             asyncio.run(watcher.run_once(now))
 
-        self.assertEqual(client.result_session_keys, [2, 3, 4])
-        self.assertEqual(len(senders[0].messages), 3)
+        self.assertEqual(client.result_session_keys, [2, 3, 4, 5])
+        self.assertEqual(len(senders[0].messages), 4)
         self.assertIn("Результаты: Australian Grand Prix — Qualifying", senders[0].messages[0])
+        self.assertEqual(senders[0].role_mentions, [True, True, True, False])
 
     def test_waits_until_results_delay_has_elapsed(self):
         now = datetime(2026, 3, 7, 7, tzinfo=UTC)

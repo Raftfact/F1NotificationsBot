@@ -21,20 +21,33 @@ def required_env(name: str) -> str:
 
 
 def parse_discord_channel_id(value: str) -> int:
+    return _parse_discord_id(value, "DISCORD_CHANNEL_ID")
+
+
+def parse_discord_role_id(value: str) -> int:
+    return _parse_discord_id(value, "DISCORD_ROLE_ID")
+
+
+def _parse_discord_id(value: str, variable_name: str) -> int:
     normalized = value.strip()
     if not normalized.isascii() or not normalized.isdecimal():
         raise ValueError(
-            "DISCORD_CHANNEL_ID must be a numeric Discord channel ID without brackets or quotes"
+            f"{variable_name} must be a numeric Discord ID without brackets or quotes"
         )
-    channel_id = int(normalized)
-    if channel_id <= 0:
-        raise ValueError("DISCORD_CHANNEL_ID must be greater than zero")
-    return channel_id
+    discord_id = int(normalized)
+    if discord_id <= 0:
+        raise ValueError(f"{variable_name} must be greater than zero")
+    return discord_id
 
 
 async def run() -> None:
     discord_channel_id = parse_discord_channel_id(required_env("DISCORD_CHANNEL_ID"))
-    discord_bot = DiscordBot(required_env("DISCORD_TOKEN"), discord_channel_id)
+    discord_role_id = parse_discord_role_id(required_env("DISCORD_ROLE_ID"))
+    discord_bot = DiscordBot(
+        required_env("DISCORD_TOKEN"),
+        discord_channel_id,
+        discord_role_id,
+    )
     telegram_token = os.getenv("TELEGRAM_BOT_TOKEN")
     telegram_chat_id = os.getenv("TELEGRAM_CHAT_ID")
     if bool(telegram_token) != bool(telegram_chat_id):

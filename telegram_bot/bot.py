@@ -13,7 +13,7 @@ class TelegramBot:
         self.destination = f"telegram:{chat_id}"
         self.tls_context = ssl.create_default_context(cafile=certifi.where())
 
-    async def send_message(self, message: str) -> None:
+    async def send_message(self, message: str, *, mention_role: bool = False) -> None:
         await asyncio.to_thread(self._send_sync, message)
 
     def _send_sync(self, message: str) -> None:
